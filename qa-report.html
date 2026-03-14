@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QA Weekly Report Generator</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f3f0ff;
+      min-height: 100vh;
+      padding: 32px 16px 64px;
+      color: #1e1b4b;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #4c1d95;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #7c3aed;
+      font-size: 14px;
+      margin-bottom: 28px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 12px rgba(109,40,217,0.08);
+      margin-bottom: 16px;
+      max-width: 760px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #4c1d95;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-badge {
+      font-size: 11px;
+      font-weight: 600;
+      background: #ede9fe;
+      color: #7c3aed;
+      padding: 2px 8px;
+      border-radius: 99px;
+    }
+
+    .optional-badge {
+      font-size: 11px;
+      font-weight: 500;
+      color: #9ca3af;
+    }
+
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #5b21b6;
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    input[type="text"], input[type="password"], textarea {
+      width: 100%;
+      border: 1.5px solid #ddd6fe;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      color: #1e1b4b;
+      transition: border-color 0.2s;
+      outline: none;
+      background: white;
+    }
+
+    input[type="text"]:focus, input[type="password"]:focus, textarea:focus {
+      border-color: #7c3aed;
+    }
+
+    textarea { resize: vertical; }
+
+    /* ── API KEY ── */
+    .api-key-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-top: 5px;
+    }
+
+    /* ── TICKET CHAT AREA ── */
+    .chat-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .ticket-bubble {
+      background: #faf5ff;
+      border: 1.5px solid #e9d5ff;
+      border-radius: 10px;
+      padding: 14px;
+      position: relative;
+    }
+
+    .ticket-bubble-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .ticket-num {
+      font-size: 11px;
+      font-weight: 700;
+      color: #7c3aed;
+      background: #ede9fe;
+      padding: 2px 8px;
+      border-radius: 99px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .ticket-url-display {
+      font-size: 12px;
+      color: #6d28d9;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+
+    .ticket-url-display.empty { color: #c4b5fd; font-style: italic; }
+
+    .bubble-remove {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #c4b5fd;
+      font-size: 16px;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .bubble-remove:hover { color: #ef4444; background: #fee2e2; }
+
+    .ticket-fields { display: flex; flex-direction: column; gap: 8px; }
+
+    /* ── NEXT WEEK ITEMS ── */
+    .next-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-outline {
+      background: white;
+      border: 2px solid #7c3aed;
+      color: #7c3aed;
+    }
+    .btn-outline:hover { background: #f5f3ff; }
+
+    .btn-primary {
+      background: #7c3aed;
+      color: white;
+      padding: 12px 28px;
+      font-size: 15px;
+    }
+    .btn-primary:hover { background: #6d28d9; }
+    .btn-primary:disabled { background: #c4b5fd; cursor: not-allowed; }
+
+    .btn-green { background: #059669; color: white; }
+    .btn-green:hover { background: #047857; }
+
+    .btn-sm {
+      padding: 7px 14px;
+      font-size: 13px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* ── OUTPUT ── */
+    .output-section { display: none; }
+    .output-section.visible { display: block; }
+
+    #output-text {
+      white-space: pre-wrap;
+      font-size: 14px;
+      line-height: 1.75;
+      color: #1e1b4b;
+      background: #faf5ff;
+      border: 1.5px solid #e9d5ff;
+      border-radius: 8px;
+      padding: 16px;
+      min-height: 80px;
+    }
+
+    /* ── SPINNER ── */
+    .spinner {
+      display: inline-block;
+      width: 15px; height: 15px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── TOAST ── */
+    .copy-toast {
+      display: none;
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #059669;
+      color: white;
+      padding: 10px 22px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      z-index: 999;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    /* ── GENERATE CARD ── */
+    .generate-card {
+      max-width: 760px;
+      margin: 0 auto 16px;
+      display: flex;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+
+<h1>📋 QA Weekly Report Generator</h1>
+<p class="subtitle">Powered by Claude AI</p>
+
+<!-- API Key -->
+<div class="card">
+  <label for="api-key">Anthropic API Key</label>
+  <div class="api-key-row">
+    <input type="password" id="api-key" placeholder="sk-ant-..." autocomplete="off">
+    <button class="btn btn-outline btn-sm" onclick="toggleKey()">Show</button>
+  </div>
+  <p class="hint">Stored only in your browser's local storage — never sent anywhere else.</p>
+</div>
+
+<!-- Ticket Chat Area -->
+<div class="card">
+  <div class="section-title">
+    🎫 Tickets worked on this week
+    <span class="section-badge">Main input</span>
+  </div>
+  <p class="hint" style="margin-bottom:12px;">Paste the links to the tickets you worked on this week.</p>
+
+  <div class="chat-feed" id="chat-feed"></div>
+
+  <button class="btn btn-outline btn-sm" onclick="addTicket()">+ Add ticket</button>
+</div>
+
+<!-- Additional Notes (optional) -->
+<div class="card">
+  <div class="section-title">
+    📝 Additional notes
+    <span class="optional-badge">(optional)</span>
+  </div>
+  <textarea id="extra-notes" rows="3" placeholder="Anything else to mention that's not covered by a specific ticket — e.g. general testing activities, meetings, reviews..."></textarea>
+</div>
+
+<!-- High priorities for next week -->
+<div class="card">
+  <div class="section-title">
+    🔜 High priorities for next week
+    <span class="optional-badge">(optional)</span>
+  </div>
+  <div id="next-container"></div>
+  <button class="btn btn-outline btn-sm" onclick="addNext()">+ Add priority</button>
+</div>
+
+<!-- Generate -->
+<div class="generate-card">
+  <button class="btn btn-primary" id="generate-btn" onclick="generateReport()">
+    ✨ Generate Report
+  </button>
+</div>
+
+<!-- Output -->
+<div class="card output-section" id="output-section">
+  <div class="section-title">📬 Your Weekly Report</div>
+  <div id="output-text"></div>
+  <div class="actions" style="margin-top:14px;">
+    <button class="btn btn-green" onclick="copyReport()">📋 Copy to Clipboard</button>
+    <button class="btn btn-outline" onclick="regenerate()">↺ Regenerate</button>
+  </div>
+</div>
+
+<div class="copy-toast" id="copy-toast">Copied to clipboard! ✓</div>
+
+<script>
+  let ticketCount = 0;
+  let nextCount = 0;
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const saved = localStorage.getItem('qa_anthropic_key');
+    if (saved) document.getElementById('api-key').value = saved;
+    addTicket(); // start with one ticket
+  });
+
+  // ── API KEY ──────────────────────────────────────────
+  function toggleKey() {
+    const input = document.getElementById('api-key');
+    const btn = event.target;
+    input.type = input.type === 'password' ? 'text' : 'password';
+    btn.textContent = input.type === 'password' ? 'Show' : 'Hide';
+  }
+
+  // ── TICKETS ──────────────────────────────────────────
+  function addTicket() {
+    ticketCount++;
+    const n = ticketCount;
+    const feed = document.getElementById('chat-feed');
+    const div = document.createElement('div');
+    div.className = 'ticket-bubble';
+    div.id = `ticket-${n}`;
+    div.innerHTML = `
+      <div class="ticket-bubble-header">
+        <span class="ticket-num">Ticket ${n}</span>
+        <span class="ticket-url-display empty" id="url-display-${n}">No link yet</span>
+        <button class="bubble-remove" onclick="removeTicket(${n})" title="Remove">✕</button>
+      </div>
+      <div class="ticket-fields">
+        <div>
+          <label>Ticket URL</label>
+          <input type="text" class="ticket-url" placeholder="https://your-tracker.com/ticket/123"
+            oninput="updateUrlDisplay(${n}, this.value)">
+        </div>
+      </div>
+    `;
+    feed.appendChild(div);
+  }
+
+  function updateUrlDisplay(n, val) {
+    const el = document.getElementById(`url-display-${n}`);
+    if (val.trim()) {
+      el.textContent = val.trim();
+      el.classList.remove('empty');
+    } else {
+      el.textContent = 'No link yet';
+      el.classList.add('empty');
+    }
+  }
+
+  function removeTicket(n) {
+    document.getElementById(`ticket-${n}`)?.remove();
+  }
+
+  function getTickets() {
+    return Array.from(document.querySelectorAll('.ticket-bubble'))
+      .map(b => b.querySelector('.ticket-url').value.trim())
+      .filter(Boolean);
+  }
+
+  // ── NEXT WEEK ─────────────────────────────────────────
+  function addNext() {
+    nextCount++;
+    const n = nextCount;
+    const container = document.getElementById('next-container');
+    const div = document.createElement('div');
+    div.className = 'next-row';
+    div.id = `next-${n}`;
+    div.innerHTML = `
+      <input type="text" class="next-input" style="flex:1;"
+        placeholder="e.g. Continue testing WhatsApp Account Integration via Meta Embedded Signup">
+      <button class="bubble-remove" style="position:static;" onclick="removeNext(${n})">✕</button>
+    `;
+    container.appendChild(div);
+  }
+
+  function removeNext(n) {
+    document.getElementById(`next-${n}`)?.remove();
+  }
+
+  function getNextItems() {
+    return Array.from(document.querySelectorAll('.next-input'))
+      .map(el => el.value.trim()).filter(Boolean);
+  }
+
+  // ── GENERATE ──────────────────────────────────────────
+  async function generateReport() {
+    const apiKey = document.getElementById('api-key').value.trim();
+    if (!apiKey) { alert('Please enter your Anthropic API key first.'); return; }
+
+    const tickets = getTickets();
+    const extraNotes = document.getElementById('extra-notes').value.trim();
+    const nextItems = getNextItems();
+
+    if (tickets.length === 0 && !extraNotes) {
+      alert('Please add at least one ticket or some notes about your week.');
+      return;
+    }
+
+    localStorage.setItem('qa_anthropic_key', apiKey);
+
+    const btn = document.getElementById('generate-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Generating...';
+
+    const outputSection = document.getElementById('output-section');
+    const outputText = document.getElementById('output-text');
+    outputSection.classList.add('visible');
+    outputText.textContent = '';
+    outputSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    // Build ticket context
+    let ticketContext = '';
+    if (tickets.length > 0) {
+      ticketContext = tickets.map((url, i) => `Ticket ${i + 1}: ${url}`).join('\n');
+    }
+
+    const nextSection = nextItems.length > 0
+      ? `\n\nHigh priorities for next week:\n${nextItems.map(n => `- ${n}`).join('\n')}`
+      : '';
+
+    const prompt = `You are a QA engineer writing a friendly weekly report email to your team.
+
+Below is information about the tickets and tasks you worked on this week:
+
+${ticketContext}${extraNotes ? `\n\nAdditional notes:\n${extraNotes}` : ''}${nextSection}
+
+Write a weekly report in this EXACT style — match the tone and structure closely:
+
+---
+Hi Team,
+
+There's no better way to conclude this week than by sharing my increments.
+
+Highlights from the past week
+* [bullet 1]
+* [bullet 2]
+* [bullet 3 if needed]
+${nextItems.length > 0 ? '\nHigh priorities for next week:\n* [priority 1]' : ''}
+---
+
+Rules:
+- Start with exactly "Hi Team,"
+- Second line must be exactly: "There's no better way to conclude this week than by sharing my increments."
+- Section heading: "Highlights from the past week" (no colon)
+- Each bullet: 1-2 sentences summarizing what was tested or worked on, key findings, and current status.
+- Group related tickets into a single bullet if they belong to the same feature or project.
+- Keep it professional, clear, and positive in tone.
+${nextItems.length > 0 ? '- End with a "High priorities for next week:" section with bullet points.' : '- Do not add a "High priorities for next week" section.'}
+- No sign-off or name at the end.
+- Output ONLY the email text, nothing else.`;
+
+    try {
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-opus-4-6',
+          max_tokens: 1024,
+          stream: true,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.error?.message || `API error ${response.status}`);
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue;
+          const data = line.slice(6);
+          if (data === '[DONE]') continue;
+          try {
+            const evt = JSON.parse(data);
+            if (evt.type === 'content_block_delta' && evt.delta?.type === 'text_delta') {
+              outputText.textContent += evt.delta.text;
+            }
+          } catch {}
+        }
+      }
+
+    } catch (err) {
+      outputText.textContent = `Error: ${err.message}`;
+    }
+
+    btn.disabled = false;
+    btn.innerHTML = '✨ Generate Report';
+  }
+
+  function regenerate() {
+    document.getElementById('output-text').textContent = '';
+    generateReport();
+  }
+
+  function copyReport() {
+    const text = document.getElementById('output-text').textContent;
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(() => {
+      const toast = document.getElementById('copy-toast');
+      toast.style.display = 'block';
+      setTimeout(() => toast.style.display = 'none', 2200);
+    });
+  }
+</script>
+</body>
+</html>
